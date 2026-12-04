@@ -204,6 +204,22 @@ pub const RECON_COMMANDS: &[Command] = &[
         tags: &["tcpdump", "sniff"],
         category: Category::Recon,
     },
+    Command {
+        name: "RustScan - Fast Port Scan",
+        description: "Blazing-fast port discovery, then hand off to nmap",
+        template: "rustscan -a {target} --ulimit 5000 -- -sV -sC",
+        params: &[Param { key: "target", label: "Target IP/host", default: None }],
+        tags: &["rustscan", "fast", "ports", "nmap"],
+        category: Category::Recon,
+    },
+    Command {
+        name: "Nmap - UDP Top Ports",
+        description: "Scan the most common UDP services",
+        template: "sudo nmap -sU --top-ports 20 -T4 {target}",
+        params: &[Param { key: "target", label: "Target IP/host", default: None }],
+        tags: &["nmap", "udp", "services"],
+        category: Category::Recon,
+    },
 ];
 
 // ─── WEB ────────────────────────────────────────────────────────────────────
@@ -347,6 +363,33 @@ pub const WEB_COMMANDS: &[Command] = &[
         template: "echo {target} | httpx -title -tech-detect -status-code",
         params: &[Param { key: "target", label: "Target host", default: None }],
         tags: &["httpx", "title", "tech"],
+        category: Category::Web,
+    },
+    Command {
+        name: "Feroxbuster - Recursive",
+        description: "Recursive content discovery with feroxbuster",
+        template: "feroxbuster -u http://{target} -w {wordlist} -x php,html,txt",
+        params: &[
+            Param { key: "target", label: "Target host", default: None },
+            Param { key: "wordlist", label: "Wordlist path", default: Some("/usr/share/wordlists/dirb/common.txt") },
+        ],
+        tags: &["feroxbuster", "dirs", "recursive"],
+        category: Category::Web,
+    },
+    Command {
+        name: "Arjun - Param Discovery",
+        description: "Discover hidden HTTP parameters",
+        template: "arjun -u http://{target}",
+        params: &[Param { key: "target", label: "Target host", default: None }],
+        tags: &["arjun", "params", "discovery"],
+        category: Category::Web,
+    },
+    Command {
+        name: "Gowitness - Screenshot",
+        description: "Capture a screenshot of the target",
+        template: "gowitness single http://{target}",
+        params: &[Param { key: "target", label: "Target host", default: None }],
+        tags: &["gowitness", "screenshot", "recon"],
         category: Category::Web,
     },
 ];
@@ -1330,3 +1373,35 @@ pub const MSF_COMMANDS: &[Command] = &[
         category: Category::Metasploit,
     },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    #[test]
+    fn resolve_template_replaces_every_param() {
+        let mut params = HashMap::new();
+        params.insert("target".to_string(), "10.0.0.1".to_string());
+        params.insert("port".to_string(), "8080".to_string());
+        let out = resolve_template("curl http://{target}:{port}", &params);
+        assert_eq!(out, "curl http://10.0.0.1:8080");
+    }
+
+    #[test]
+    fn every_category_has_commands() {
+        for category in Category::all() {
+            assert!(
+                !get_commands(&category).is_empty(),
+                "no commands registered for {category:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn category_aliases_parse() {
+        assert_eq!(Category::from_str("msf"), Some(Category::Metasploit));
+        assert_eq!(Category::from_str("brute"), Some(Category::Hydra));
+        assert_eq!(Category::from_str("nope"), None);
+    }
+}

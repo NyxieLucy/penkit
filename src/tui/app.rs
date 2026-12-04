@@ -1,7 +1,6 @@
-use crate::commands::{Category, Command, get_commands};
+use crate::commands::{Category, Command, get_commands, resolve_template};
 
 pub struct App {
-    pub module: Option<String>,
     pub target: Option<String>,
     pub output_file: Option<String>,
     pub final_command: Option<String>,
@@ -14,7 +13,6 @@ pub struct App {
     pub input_label: String,
     pub param_values: std::collections::HashMap<String, String>,
     pub current_param_index: usize,
-    pub show_help: bool,
     pub wants_run: bool,
     pub sudo_mode: bool,
     pub wants_doctor: bool,
@@ -33,7 +31,6 @@ impl App {
         let commands: Vec<&'static Command> = get_commands(&initial_category).iter().collect();
 
         let mut app = Self {
-            module,
             target: target.clone(),
             output_file: output,
             final_command: None,
@@ -46,7 +43,6 @@ impl App {
             input_label: String::new(),
             param_values: std::collections::HashMap::new(),
             current_param_index: 0,
-            show_help: false,
             wants_run: false,
             sudo_mode: false,
             wants_doctor: false,
@@ -153,17 +149,15 @@ impl App {
 
     pub fn generate_command(&mut self) {
         if let Some(cmd) = self.current_command() {
-            let mut result = cmd.template.to_string();
+            let mut params = self.param_values.clone();
             for param in cmd.params {
-                let val = self
-                    .param_values
-                    .get(param.key)
-                    .cloned()
-                    .or(param.default.map(|d| d.to_string()))
-                    .unwrap_or_default();
-                result = result.replace(&format!("{{{}}}", param.key), &val);
+                if !params.contains_key(param.key) {
+                    if let Some(default) = param.default {
+                        params.insert(param.key.to_string(), default.to_string());
+                    }
+                }
             }
-            self.final_command = Some(result);
+            self.final_command = Some(resolve_template(cmd.template, &params));
         }
     }
 }

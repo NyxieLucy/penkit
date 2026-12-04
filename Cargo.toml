@@ -1,9 +1,12 @@
 [package]
 name = "penkit"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "🗡️ penkit — a lazy hacker's swiss knife CLI"
 authors = ["nyxie"]
+repository = "https://github.com/NyxieLucy/penkit"
+keywords = ["pentest", "tui", "security", "cli"]
+categories = ["command-line-utilities"]
 
 [[bin]]
 name = "penkit"
