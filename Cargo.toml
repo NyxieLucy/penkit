@@ -15,7 +15,7 @@ path = "src/main.rs"
 [dependencies]
 # TUI
 ratatui = "0.28"
-crossterm = "0.28"
+crossterm = "0.29"
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
